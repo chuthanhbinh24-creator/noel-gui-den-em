@@ -335,12 +335,33 @@ export default function App() {
     return Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
   };
 
+  const endSeek = (el?: HTMLDivElement, pointerId?: number) => {
+    if (!isSeekingRef.current) return;
+    isSeekingRef.current = false;
+    if (el && pointerId !== undefined) {
+      try {
+        if (el.hasPointerCapture(pointerId)) {
+          el.releasePointerCapture(pointerId);
+        }
+      } catch {
+        // Ignore release errors
+      }
+    }
+  };
+
   const handleProgressPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
     e.preventDefault();
+    e.stopPropagation();
     isSeekingRef.current = true;
     const ratio = computeRatioFromClientX(e.clientX);
+    setHoverTime({ ratio, time: ratio * duration });
     seekTo(ratio * duration);
-    e.currentTarget.setPointerCapture(e.pointerId);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore capture errors
+    }
   };
 
   const handleProgressPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -353,13 +374,15 @@ export default function App() {
 
   const handleProgressPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     if (isSeekingRef.current) {
-      isSeekingRef.current = false;
-      try {
-        e.currentTarget.releasePointerCapture(e.pointerId);
-      } catch {
-        // Ignore release errors
-      }
+      const ratio = computeRatioFromClientX(e.clientX);
+      seekTo(ratio * duration);
     }
+    endSeek(e.currentTarget, e.pointerId);
+  };
+
+  const handleProgressPointerCancel = (e: React.PointerEvent<HTMLDivElement>) => {
+    endSeek(e.currentTarget, e.pointerId);
+    setHoverTime(null);
   };
 
   const canUsePiP =
@@ -389,10 +412,24 @@ export default function App() {
         />
       </svg>
 
-      {/* Main Stage: Left Christmas Tree + Center Video Frame + Right Santa Claus */}
+      {/* Left Decorative Chibi Christmas Tree with Gifts anchored to bottom-left snowy ground (scales with viewport) */}
+      {!isFullscreen && (
+        <div className="hidden lg:flex fixed bottom-1 left-2 xl:left-5 z-10 flex-col items-center justify-end w-[clamp(190px,min(20vw,44vh),400px)] pointer-events-none select-none">
+          <ChibiChristmasTree className="w-full h-auto drop-shadow-[0_14px_24px_rgba(115,52,74,0.18)]" />
+        </div>
+      )}
+
+      {/* Right Decorative Chibi Santa Claus Icon anchored to bottom-right snowy ground (scales gently with viewport) */}
+      {!isFullscreen && (
+        <div className="hidden lg:flex fixed bottom-2 right-2 xl:right-6 z-10 flex-col items-center justify-end w-[clamp(150px,min(15vw,30vh),260px)] pointer-events-none select-none">
+          <ChibiSantaClaus className="w-full h-auto drop-shadow-[0_12px_20px_rgba(115,52,74,0.16)]" />
+        </div>
+      )}
+
+      {/* Main Centered Stage: Video Frame strictly dead-center horizontally & vertically */}
       <main
         id="player"
-        className="relative z-10 w-full max-w-[1640px] flex flex-col items-center"
+        className="relative z-20 w-full flex flex-col items-center justify-center"
       >
         {notice && !isFullscreen && (
           <p className="mb-3 px-3.5 py-1.5 rounded-full bg-cream-50/90 text-xs font-bold text-berry-700 shadow-xs">
@@ -400,24 +437,16 @@ export default function App() {
           </p>
         )}
 
-        <div className="w-full flex flex-col lg:flex-row items-center lg:items-end justify-center gap-5 xl:gap-8">
-          {/* Left Decorative Chibi Christmas Tree with Gifts (scales with page size) */}
-          {!isFullscreen && (
-            <div className="hidden lg:flex flex-col items-center justify-end shrink-0 w-[clamp(220px,min(24vw,44vh),440px)] pb-0 pointer-events-none select-none">
-              <ChibiChristmasTree className="w-full h-auto drop-shadow-[0_14px_24px_rgba(115,52,74,0.18)]" />
-            </div>
-          )}
-
-          {/* Storybook Chibi Player Shell (Frame + Control Bar Underneath) */}
-          <section
-            ref={playerShellRef}
-            aria-label="Khung trình chiếu video"
-            className={
-              isFullscreen
-                ? 'fixed inset-0 z-50 w-screen h-screen bg-black p-0 m-0 flex items-center justify-center overflow-hidden'
-                : 'w-full min-w-0 max-w-[840px] flex-1 bg-cream-50 text-cocoa-900 rounded-[28px] p-3.5 sm:p-5 shadow-[0_22px_52px_rgba(115,52,74,0.2),0_8px_0_#eebfd0]'
-            }
-          >
+        {/* Storybook Chibi Player Shell (Frame + Control Bar Underneath) */}
+        <section
+          ref={playerShellRef}
+          aria-label="Khung trình chiếu video"
+          className={
+            isFullscreen
+              ? 'fixed inset-0 z-50 w-screen h-screen bg-black p-0 m-0 flex items-center justify-center overflow-hidden'
+              : 'w-full max-w-[min(860px,calc(100vw-2rem))] lg:max-w-[min(820px,58vw)] xl:max-w-[840px] mx-auto bg-cream-50 text-cocoa-900 rounded-[28px] p-3.5 sm:p-5 shadow-[0_22px_52px_rgba(115,52,74,0.2),0_8px_0_#eebfd0]'
+          }
+        >
             {/* Delicate Fairy Light Garland sitting along top rim of the blush cream frame */}
             {!isFullscreen && (
               <div className="-mt-2 mb-1.5 relative flex items-center justify-center">
@@ -551,7 +580,7 @@ export default function App() {
               }
             >
               {/* Candy-Pink Progress Slider */}
-              <div className="relative pt-2 pb-3 select-none">
+              <div className="relative pt-1 pb-1.5 select-none">
                 <div
                   ref={progressBarRef}
                   role="slider"
@@ -564,6 +593,10 @@ export default function App() {
                   onPointerDown={handleProgressPointerDown}
                   onPointerMove={handleProgressPointerMove}
                   onPointerUp={handleProgressPointerUp}
+                  onPointerCancel={handleProgressPointerCancel}
+                  onLostPointerCapture={() => {
+                    isSeekingRef.current = false;
+                  }}
                   onPointerLeave={() => {
                     if (!isSeekingRef.current) setHoverTime(null);
                   }}
@@ -576,30 +609,33 @@ export default function App() {
                       skipBy(-5);
                     }
                   }}
-                  className="relative h-3.5 rounded-full bg-cream-200 cursor-pointer group focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-berry-500"
+                  className="relative py-2.5 cursor-pointer group touch-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-berry-500 rounded-full"
                 >
                   {/* Hover timestamp tooltip */}
                   {hoverTime && (
                     <div
-                      className="absolute -top-9 -translate-x-1/2 px-2 py-0.5 rounded-lg bg-cocoa-900 text-cream-50 font-mono text-[11px] tabular-nums pointer-events-none shadow-sm whitespace-nowrap"
-                      style={{ left: `${hoverTime.ratio * 100}%` }}
+                      className="absolute -top-7 -translate-x-1/2 px-2 py-0.5 rounded-lg bg-cocoa-900 text-cream-50 font-mono text-[11px] tabular-nums pointer-events-none shadow-sm whitespace-nowrap z-20"
+                      style={{ left: `clamp(24px, ${hoverTime.ratio * 100}%, calc(100% - 24px))` }}
                     >
                       {formatTime(hoverTime.time)}
                     </div>
                   )}
 
-                  {/* Filled Candy-Pink Track */}
-                  <div
-                    className={`h-full rounded-full candy-stripe transition-[width] duration-75 ${
-                      isPlaying ? 'candy-stripe-animated' : ''
-                    }`}
-                    style={{ width: `${progressPercent}%` }}
-                  />
+                  {/* Track Background with clean rounded clipping */}
+                  <div className="relative h-3.5 w-full rounded-full bg-cream-200 overflow-hidden pointer-events-none">
+                    {/* Filled Candy-Pink Track (no width transition so it stays locked to thumb) */}
+                    <div
+                      className={`h-full rounded-full candy-stripe ${
+                        isPlaying ? 'candy-stripe-animated' : ''
+                      }`}
+                      style={{ width: `${progressPercent}%` }}
+                    />
+                  </div>
 
-                  {/* Cute Chibi Bell / Pearl Thumb */}
+                  {/* Cute Chibi Bell / Pearl Thumb clamped inside track edges */}
                   <div
-                    className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-6 h-6 rounded-full bg-cream-50 border-2 border-berry-500 shadow-[0_2px_6px_rgba(66,34,45,0.24)] flex items-center justify-center transition-transform duration-150 group-hover:scale-115 pointer-events-none"
-                    style={{ left: `${progressPercent}%` }}
+                    className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-6 h-6 rounded-full bg-cream-50 border-2 border-berry-500 shadow-[0_2px_6px_rgba(66,34,45,0.24)] flex items-center justify-center transition-transform duration-150 group-hover:scale-115 pointer-events-none z-10"
+                    style={{ left: `clamp(12px, ${progressPercent}%, calc(100% - 12px))` }}
                   >
                     <span className="w-2.5 h-2.5 rounded-full bg-gold-400 border border-cocoa-800/35" />
                   </div>
@@ -762,15 +798,7 @@ export default function App() {
                 </div>
               </div>
             </div>
-          </section>
-
-          {/* Right Decorative Chibi Santa Claus Icon (desktop flanking) */}
-          {!isFullscreen && (
-            <div className="hidden lg:flex flex-col items-center justify-end shrink-0 w-[clamp(170px,min(17vw,30vh),260px)] pb-1 pointer-events-none select-none">
-              <ChibiSantaClaus className="w-full h-auto drop-shadow-[0_12px_20px_rgba(115,52,74,0.16)]" />
-            </div>
-          )}
-        </div>
+        </section>
 
         {/* Mobile / Tablet compact row showing Tree + Santa neatly beneath player */}
         {!isFullscreen && (
