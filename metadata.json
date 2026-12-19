@@ -1,0 +1,6 @@
+{
+  "name": "Noel Cine",
+  "description": "Trình chiếu video chủ đề Giáng Sinh phong cách chibi dễ thương với hiệu ứng tuyết rơi nhẹ nhàng.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

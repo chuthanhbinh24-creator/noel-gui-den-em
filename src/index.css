@@ -1,0 +1,119 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Baloo 2", system-ui, -apple-system, sans-serif;
+  --font-sans: "Nunito", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --color-pine-950: #3d212b;
+  --color-pine-900: #512c39;
+  --color-pine-800: #6b3b4c;
+  --color-pine-700: #874e62;
+
+  --color-cream-50: #fffafb;
+  --color-cream-100: #fff0f4;
+  --color-cream-200: #f8dce5;
+  --color-cream-300: #eebfd0;
+
+  --color-berry-500: #e05a82;
+  --color-berry-600: #cb446d;
+  --color-berry-700: #a83156;
+
+  --color-holly-500: #ec7fa0;
+  --color-holly-600: #d96488;
+
+  --color-gold-400: #f9d176;
+  --color-gold-500: #eab54c;
+
+  --color-cocoa-700: #7a4b5a;
+  --color-cocoa-800: #5b3340;
+  --color-cocoa-900: #42222d;
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: #f3c6d6;
+    color: var(--color-cocoa-900);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+
+  button,
+  [role="button"],
+  input[type="range"] {
+    cursor: pointer;
+  }
+}
+
+.candy-stripe {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #e05a82,
+    #e05a82 8px,
+    #f6a1b9 8px,
+    #f6a1b9 14px
+  );
+  background-size: 28px 28px;
+}
+
+.candy-stripe-animated {
+  animation: candy-scroll 1.2s linear infinite;
+}
+
+@keyframes candy-scroll {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 28px 0;
+  }
+}
+
+.twinkle-a {
+  animation: twinkle 2.8s ease-in-out infinite;
+}
+
+.twinkle-b {
+  animation: twinkle 3.4s ease-in-out 0.9s infinite;
+}
+
+.twinkle-c {
+  animation: twinkle 2.4s ease-in-out 1.7s infinite;
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.5;
+    transform: scale(0.86);
+  }
+}
+
+.chibi-btn {
+  transition:
+    transform 130ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 130ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 150ms ease;
+}
+
+.chibi-btn:active {
+  transform: translateY(2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .candy-stripe-animated,
+  .twinkle-a,
+  .twinkle-b,
+  .twinkle-c {
+    animation: none;
+  }
+}
