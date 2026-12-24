@@ -7,7 +7,7 @@
  */
 export const VIDEO_SOURCE = {
   // Ví dụ: 'https://example.com/giang-sinh.mp4'
-  url: '',
+  url: 'https://drive.google.com/file/d/1sGVJq9uDxYpvQbwB5TCzIMattFFXZu9U/view?usp=drive_link',
   title: 'Đêm tuyết Giáng Sinh',
   poster: '/src/assets/images/chibi_santa_village_1797686579283.jpg',
 };
