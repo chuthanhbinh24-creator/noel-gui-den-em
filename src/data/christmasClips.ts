@@ -1,4 +1,4 @@
-export type ClipKind = 'story' | 'video';
+export type ClipKind = 'story' | 'video' | 'drive';
 
 export interface MusicNote {
   midi: number;
