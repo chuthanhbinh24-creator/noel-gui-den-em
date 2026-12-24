@@ -20,7 +20,7 @@ import {
   HollyBranch,
 } from './components/ChibiIcons';
 import { SnowCanvas } from './components/SnowCanvas';
-import { VIDEO_SOURCE } from './config/videoSource';
+import { getGoogleDriveEmbedUrl, VIDEO_SOURCE } from './config/videoSource';
 import { CHRISTMAS_CLIPS, formatTime, type VideoClip } from './data/christmasClips';
 import { musicBox } from './utils/musicBox';
 
@@ -30,6 +30,19 @@ export default function App() {
   const configuredUrl = VIDEO_SOURCE.url.trim();
   const initialClip = useMemo<VideoClip>(() => {
     if (configuredUrl) {
+      const driveEmbedUrl = getGoogleDriveEmbedUrl(configuredUrl);
+      if (driveEmbedUrl) {
+        return {
+          id: 'configured-drive-video',
+          title: VIDEO_SOURCE.title || 'Video Giáng Sinh',
+          subtitle: '',
+          category: 'Google Drive',
+          kind: 'drive',
+          duration: 0,
+          poster: VIDEO_SOURCE.poster || CHRISTMAS_CLIPS[0].poster,
+          videoUrl: driveEmbedUrl,
+        };
+      }
       return {
         id: 'configured-video',
         title: VIDEO_SOURCE.title || 'Video Giáng Sinh',
@@ -46,6 +59,7 @@ export default function App() {
 
   const [usingFallback, setUsingFallback] = useState<boolean>(false);
   const activeClip = usingFallback ? CHRISTMAS_CLIPS[0] : initialClip;
+  const isDriveVideo = activeClip.kind === 'drive';
 
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [currentTime, setCurrentTime] = useState<number>(0);
@@ -305,16 +319,16 @@ export default function App() {
       const target = e.target as HTMLElement | null;
       if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
 
-      if (e.code === 'Space') {
+      if (!isDriveVideo && e.code === 'Space') {
         e.preventDefault();
         togglePlay();
-      } else if (e.key === 'ArrowLeft') {
+      } else if (!isDriveVideo && e.key === 'ArrowLeft') {
         e.preventDefault();
         skipBy(-5);
-      } else if (e.key === 'ArrowRight') {
+      } else if (!isDriveVideo && e.key === 'ArrowRight') {
         e.preventDefault();
         skipBy(5);
-      } else if (e.key.toLowerCase() === 'm') {
+      } else if (!isDriveVideo && e.key.toLowerCase() === 'm') {
         setMuted((prev) => !prev);
       } else if (e.key.toLowerCase() === 'f') {
         void toggleFullscreen();
@@ -324,7 +338,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [togglePlay, skipBy, toggleFullscreen, isFullscreen]);
+  }, [isDriveVideo, togglePlay, skipBy, toggleFullscreen, isFullscreen]);
 
   // Scrubbing pointer helpers for candy-pink progress bar
   const computeRatioFromClientX = (clientX: number): number => {
@@ -464,13 +478,22 @@ export default function App() {
                   ? 'w-full h-full rounded-none bg-black'
                   : 'w-full aspect-video rounded-[20px] bg-pine-950 mx-auto'
               }`}
-              onClick={togglePlay}
+              onClick={isDriveVideo ? undefined : togglePlay}
             >
               {activeClip.kind === 'story' ? (
                 <AnimatedStoryCanvas
                   clip={activeClip}
                   currentTime={currentTime}
                   isPlaying={isPlaying}
+                />
+              ) : activeClip.kind === 'drive' ? (
+                <iframe
+                  key={activeClip.videoUrl}
+                  src={activeClip.videoUrl}
+                  title={activeClip.title}
+                  allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+                  allowFullScreen
+                  className="w-full h-full border-0 bg-black block"
                 />
               ) : (
                 <video
@@ -504,8 +527,8 @@ export default function App() {
                 />
               )}
 
-              {/* Center Play Button Overlay when paused */}
-              {!isPlaying && !videoError && (
+              {/* Center Play Button Overlay when paused (not needed for Drive iframe) */}
+              {!isDriveVideo && !isPlaying && !videoError && (
                 <button
                   type="button"
                   aria-label="Phát video"
@@ -579,6 +602,48 @@ export default function App() {
                   : 'mt-3.5 sm:mt-4 rounded-[18px] px-3 sm:px-4 pt-3 pb-3 bg-cream-100/90'
               }
             >
+              {isDriveVideo ? (
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-xs sm:text-sm font-semibold text-cocoa-700 truncate">
+                    Đang phát từ Google Drive
+                  </span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setSnowEnabled((prev) => !prev)}
+                      aria-label={snowEnabled ? 'Tắt tuyết rơi' : 'Bật tuyết rơi'}
+                      title={snowEnabled ? 'Tắt tuyết rơi' : 'Bật tuyết rơi'}
+                      className={`chibi-btn w-10 h-10 rounded-full border flex items-center justify-center transition-colors shrink-0 ${
+                        snowEnabled
+                          ? 'bg-holly-500 border-holly-600 text-cream-50 shadow-[0_3px_0_#bd4d71] active:shadow-[0_1px_0_#bd4d71]'
+                          : 'bg-cream-50 border-cream-300 text-cocoa-700 hover:bg-cream-200/70 shadow-[0_3px_0_#eebfd0] active:shadow-[0_1px_0_#eebfd0]'
+                      }`}
+                    >
+                      <Snowflake className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void toggleFullscreen()}
+                      aria-label={isFullscreen ? 'Thu nhỏ' : 'Phóng to toàn màn hình'}
+                      title="Phóng to (F)"
+                      className="chibi-btn h-10 px-3.5 rounded-full bg-berry-500 hover:bg-berry-600 text-cream-50 shadow-[0_3px_0_#a83156] active:shadow-[0_1px_0_#a83156] inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-400"
+                    >
+                      {isFullscreen ? (
+                        <>
+                          <Minimize2 className="w-4 h-4" />
+                          Thu nhỏ
+                        </>
+                      ) : (
+                        <>
+                          <Maximize2 className="w-4 h-4" />
+                          Phóng to
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
               {/* Candy-Pink Progress Slider */}
               <div className="relative pt-1 pb-1.5 select-none">
                 <div
@@ -797,6 +862,8 @@ export default function App() {
                   </button>
                 </div>
               </div>
+                </>
+              )}
             </div>
         </section>
 
